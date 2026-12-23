@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ahmad Mu'afiy — 3D Worlds | Haunted Hall Portfolio</title>
+  <meta name="description" content="Dark cinematic 3D curved gallery portfolio of Ahmad Mu'afiy — Stylized props, environments, and interiors." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Oswald:wght@500;600&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --wall: #0b0b0e;
+      --ink: #f4f1ea;
+      --ink-60: rgba(244, 241, 234, 0.62);
+      --ink-35: rgba(244, 241, 234, 0.32);
+      --ink-15: rgba(244, 241, 234, 0.14);
+      --amber: #e5a93c;
+      --amber-ink: #141216;
+      --page: #0d0d11;
+      --band: #141419;
+      --mat: #b8893e;
+      --pill: #f4f1ea;
+      --pill-ink: #141216;
+      --u: min(calc(100vw / 1440), calc(100vh / 900));
+      --w: calc(100vw / 1440);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--wall);
+      color: var(--ink);
+      font-family: 'Newsreader', Georgia, serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    button {
+      background: none;
+      border: 0;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    /* Top Nav */
+    header.nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: calc(58 * var(--u));
+      display: flex;
+      align-items: center;
+      padding: 0 calc(27 * var(--u));
+      z-index: 30;
+      transition: background 0.3s ease, border-color 0.3s ease;
+      border-bottom: 1px solid transparent;
+    }
+    header.nav.solid {
+      background: var(--page);
+      border-bottom-color: var(--ink-15);
+    }
+    .nav-logo {
+      font-family: 'Newsreader', Georgia, serif;
+      font-weight: 500;
+      font-size: max(15px, calc(21 * var(--u)));
+      letter-spacing: -0.01em;
+      margin-right: calc(36 * var(--u));
+      white-space: nowrap;
+    }
+    .nav-links {
+      display: flex;
+      gap: calc(22 * var(--u));
+      align-items: center;
+    }
+    .nav-links button, .nav-links a {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: max(12px, calc(13.5 * var(--u)));
+      opacity: 0.78;
+      min-height: 24px;
+      transition: opacity 0.2s;
+    }
+    .nav-links button:hover, .nav-links a:hover { opacity: 1; }
+    .nav-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: calc(12 * var(--u));
+    }
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: max(26px, calc(28 * var(--u)));
+      padding: 0 calc(14 * var(--u));
+      border: 1px solid var(--ink-35);
+      border-radius: 99px;
+      font-family: 'DM Mono', monospace;
+      font-size: max(11px, calc(10.5 * var(--u)));
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .nav-pill:hover {
+      background: var(--amber);
+      color: var(--amber-ink);
+      border-color: var(--amber);
+    }
+
+    /* 3D Gallery Stage */
+    main#gallery {
+      position: fixed;
+      inset: 0;
+      touch-action: none;
+      cursor: grab;
+    }
+    main#gallery.dragging { cursor: grabbing; }
+    main#gallery.over-print { cursor: pointer; }
+    #gl-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      transition: opacity 0.3s ease;
+    }
+    #veil {
+      position: fixed;
+      inset: 0;
+      background: var(--wall);
+      pointer-events: none;
+      z-index: 25;
+      transition: opacity 0.9s ease-out;
+    }
+    #veil.hide { opacity: 0; }
+
+    /* Gallery UI Overlay */
+    .gui {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+    .gui.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+    .gui > * { pointer-events: auto; }
+
+    .arrows {
+      position: absolute;
+      left: calc(27 * var(--u));
+      top: calc(262 * var(--u));
+      display: flex;
+      flex-direction: column;
+      gap: calc(10 * var(--u));
+    }
+    .arrow-btn {
+      width: max(36px, calc(50 * var(--u)));
+      height: max(36px, calc(50 * var(--u)));
+      border-radius: 50%;
+      border: 1.5px solid var(--ink);
+      display: grid;
+      place-items: center;
+      font-family: 'DM Mono', monospace;
+      font-size: max(14px, calc(18 * var(--u)));
+      transition: background 0.25s, color 0.25s;
+      background: rgba(11, 11, 14, 0.45);
+      backdrop-filter: blur(6px);
+    }
+    .arrow-btn:hover {
+      background: var(--ink);
+      color: var(--wall);
+    }
+
+    .hint {
+      position: absolute;
+      right: calc(27 * var(--u));
+      bottom: calc(229 * var(--u));
+      text-align: right;
+      font-family: 'DM Mono', monospace;
+      font-size: max(11px, calc(10 * var(--u)));
+      letter-spacing: 0.12em;
+      line-height: 1.65;
+      text-transform: uppercase;
+      color: var(--ink-60);
+      pointer-events: none;
+    }
+
+    .toggle-pill {
+      position: absolute;
+      right: calc(29 * var(--u));
+      bottom: calc(174 * var(--u));
+      display: inline-flex;
+      border: 1px solid var(--ink-35);
+      border-radius: 99px;
+      padding: calc(2 * var(--u));
+      gap: calc(2 * var(--u));
+      background: rgba(11, 11, 14, 0.65);
+      backdrop-filter: blur(6px);
+    }
+    .toggle-btn {
+      height: max(24px, calc(22 * var(--u)));
+      padding: 0 calc(14 * var(--u));
+      border-radius: 99px;
+      font-family: 'DM Mono', monospace;
+      font-size: max(11px, calc(9.5 * var(--u)));
+      letter-spacing: 0.12em;
+      color: var(--ink-60);
+      transition: background 0.2s, color 0.2s;
+    }
+    .toggle-btn.active {
+      background: var(--ink);
+      color: var(--amber-ink);
+    }
+
+    .caption-block {
+      position: absolute;
+      left: calc(25 * var(--u));
+      bottom: calc(30 * var(--u));
+      pointer-events: none;
+    }
+    .kicker {
+      font-family: 'DM Mono', monospace;
+      font-size: max(11px, calc(11.5 * var(--u)));
+      letter-spacing: 0.14em;
+      color: var(--amber);
+      margin: 0 0 calc(10 * var(--u)) calc(3 * var(--u));
+      text-transform: uppercase;
+    }
+    .headline-row {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      gap: calc(24 * var(--u));
+    }
+    .headline-row h1 {
+      font-family: 'Oswald', 'Arial Narrow', sans-serif;
+      font-weight: 600;
+      font-size: calc(165 * var(--u));
+      line-height: 0.82;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      text-transform: uppercase;
+    }
+    .enter-link {
+      margin-bottom: calc(9 * var(--u));
+      font-family: 'DM Mono', monospace;
+      font-size: max(11px, calc(11 * var(--u)));
+      letter-spacing: 0.12em;
+      padding-bottom: calc(2 * var(--u));
+      border-bottom: 1px solid var(--ink);
+      white-space: nowrap;
+      pointer-events: auto;
+      min-height: 24px;
+      display: inline-flex;
+      align-items: center;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .enter-link:hover {
+      color: var(--amber);
+      border-color: var(--amber);
+    }
+
+    /* Floating Pill */
+    #open-pill {
+      position: fixed;
+      top: 0; left: 0;
+      transform: translate(-50%, -50%);
+      background: var(--pill);
+      color: var(--pill-ink);
+      font-family: 'DM Mono', monospace;
+      font-size: max(11px, calc(10 * var(--u)));
+      letter-spacing: 0.14em;
+      padding: calc(7 * var(--u)) calc(13 * var(--u));
+      border-radius: 99px;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 22;
+      transition: opacity 0.12s ease;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+    #open-pill.show { opacity: 1; }
+
+    /* Print / Project Detail Page */
+    section#page {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      background: var(--page);
+      overflow-y: auto;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+    section#page.open {
+      opacity: 1;
+      visibility: visible;
+    }
+    .page-grid {
+      padding-top: calc(96 * var(--w));
+      display: grid;
+      grid-template-columns: calc(712 * var(--w)) calc(638 * var(--w));
+      justify-content: center;
+    }
+    .page-left {
+      position: sticky;
+      top: calc(96 * var(--w));
+      align-self: start;
+      padding-left: calc(140 * var(--w));
+      width: calc(580 * var(--w));
+    }
+    .page-frame-box {
+      width: calc(400 * var(--w));
+      aspect-ratio: 4 / 3;
+      background: #141418;
+      box-shadow: 0 0 0 calc(10 * var(--w)) var(--mat), 0 calc(16 * var(--w)) calc(40 * var(--w)) rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+      position: relative;
+    }
+    .page-frame-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: filter 0.3s ease;
+    }
+    .page-frame-box.mode-clay img {
+      filter: grayscale(100%) contrast(125%) brightness(1.05);
+    }
+    .page-frame-box.mode-wire img {
+      filter: grayscale(100%) contrast(210%) brightness(0.5);
+    }
+    .wire-grid {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background-image:
+        linear-gradient(to right, rgba(229, 169, 60, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(229, 169, 60, 0.25) 1px, transparent 1px);
+      background-size: 24px 24px;
+      transition: opacity 0.3s ease;
+    }
+    .page-frame-box.mode-wire .wire-grid { opacity: 1; }
+
+    .page-meta-row {
+      width: calc(400 * var(--w));
+      margin-top: calc(28 * var(--w));
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'DM Mono', monospace;
+      font-size: max(11px, calc(11 * var(--w)));
+    }
+    .mode-chips { display: flex; gap: 8px; }
+    .mode-chip {
+      padding: 4px 10px;
+      border: 1px solid var(--ink-35);
+      border-radius: 99px;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--ink-60);
+    }
+    .mode-chip.active {
+      background: var(--amber);
+      color: var(--amber-ink);
+      border-color: var(--amber);
+    }
+
+    .page-right {
+      padding-bottom: calc(60 * var(--w));
+    }
+    .page-num {
+      font-family: 'DM Mono', monospace;
+      font-size: max(11px, calc(11 * var(--w)));
+      color: var(--amber);
+      letter-spacing: 0.12em;
+      margin-bottom: 8px;
+    }
+    .page-title {
+      font-family: 'Oswald', sans-serif;
+      font-weight: 600;
+      font-size: max(32px, calc(46 * var(--w)));
+      text-transform: uppercase;
+      line-height: 1;
+    }
+    .page-artist {
+      font-style: italic;
+      font-size: max(16px, calc(19 * var(--w)));
+      margin-top: calc(8 * var(--w));
+      color: var(--ink-60);
+    }
+    .page-desc {
+      margin-top: calc(22 * var(--w));
+      font-size: max(14px, calc(15 * var(--w)));
+      line-height: 1.6;
+      color: var(--ink-60);
+      max-width: calc(560 * var(--w));
+    }
+    .spec-group {
+      margin-top: calc(24 * var(--w));
+    }
+    .spec-label {
+      font-family: 'DM Mono', monospace;
+      font-size: max(11px, calc(10 * var(--w)));
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--ink-60);
+      margin-bottom: 8px;
+    }
+    .spec-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .spec-chip {
+      height: max(28px, calc(32 * var(--w)));
+      padding: 0 14px;
+      border: 1px solid var(--ink-35);
+      display: inline-flex;
+      align-items: center;
+      font-family: 'DM Mono', monospace;
+      font-size: max(11px, calc(10.5 * var(--w)));
+    }
+    .spec-chip.highlight {
+      background: var(--amber);
+      color: var(--amber-ink);
+      border-color: var(--amber);
+    }
+    .page-actions {
+      margin-top: calc(36 * var(--w));
+      display: flex;
+      gap: 14px;
+    }
+    .btn-amber {
+      height: 48px;
+      padding: 0 28px;
+      background: var(--ink);
+      color: var(--amber-ink);
+      font-family: 'Oswald', sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.12em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+    .btn-amber:hover { background: var(--amber); }
+    .btn-outline {
+      height: 48px;
+      padding: 0 24px;
+      border: 1px solid var(--ink-35);
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-outline:hover { border-color: var(--ink); }
+
+    /* More Works Band */
+    .collection-band {
+      margin-top: calc(70 * var(--w));
+      background: var(--band);
+      padding: calc(44 * var(--w)) calc(48 * var(--w)) calc(80 * var(--w));
+    }
+    .collection-band h2 {
+      font-family: 'Oswald', sans-serif;
+      font-weight: 600;
+      font-size: max(26px, calc(38 * var(--w)));
+      text-transform: uppercase;
+      margin-bottom: calc(28 * var(--w));
+    }
+    .collection-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: calc(28 * var(--w));
+    }
+
+    /* List / Full Portfolio View */
+    section#list {
+      position: fixed;
+      inset: 0;
+      z-index: 14;
+      background: var(--page);
+      overflow-y: auto;
+      padding: calc(104 * var(--w)) calc(48 * var(--w)) calc(80 * var(--w));
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+    section#list.open {
+      opacity: 1;
+      visibility: visible;
+    }
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--ink-15);
+      margin-bottom: 36px;
+    }
+    .list-header h2 {
+      font-family: 'Oswald', sans-serif;
+      font-weight: 600;
+      font-size: max(28px, calc(42 * var(--w)));
+      text-transform: uppercase;
+    }
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 36px 28px;
+    }
+    .work-card {
+      cursor: pointer;
+    }
+    .work-card-img {
+      aspect-ratio: 4 / 3;
+      background: #141418;
+      box-shadow: 0 0 0 6px var(--mat);
+      overflow: hidden;
+      margin-bottom: 14px;
+      transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    .work-card:hover .work-card-img {
+      transform: translateY(-4px);
+    }
+    .work-card-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .work-card-title {
+      font-family: 'Newsreader', serif;
+      font-weight: 500;
+      font-size: 17px;
+    }
+    .work-card-sub {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--ink-60);
+      margin-top: 4px;
+      text-transform: uppercase;
+    }
+
+    /* About, Tools & Contact Sections inside List View */
+    .info-section {
+      margin-top: 84px;
+      padding-top: 36px;
+      border-top: 1px solid var(--ink-15);
+    }
+    .info-kicker {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--amber);
+      margin-bottom: 14px;
+    }
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 48px;
+    }
+    .about-grid h3 {
+      font-family: 'Oswald', sans-serif;
+      font-size: clamp(24px, 2.5vw, 36px);
+      line-height: 1.15;
+      text-transform: uppercase;
+    }
+    .about-text {
+      color: var(--ink-60);
+      font-size: 16px;
+      line-height: 1.65;
+      margin-bottom: 24px;
+    }
+    .focus-grid, .tools-grid, .contact-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .tools-grid { grid-template-columns: repeat(4, 1fr); }
+    .box-card {
+      padding: 20px;
+      background: var(--band);
+      border: 1px solid var(--ink-15);
+    }
+    .box-card .tag {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--amber);
+      margin-bottom: 8px;
+      display: block;
+    }
+    .box-card h4 {
+      font-family: 'Oswald', sans-serif;
+      font-size: 20px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .box-card p {
+      font-size: 14px;
+      color: var(--ink-60);
+      line-height: 1.5;
+    }
+    .contact-card {
+      display: block;
+      padding: 22px;
+      background: var(--band);
+      border: 1px solid var(--ink-15);
+      transition: border-color 0.2s;
+    }
+    .contact-card:hover { border-color: var(--amber); }
+    .contact-card .val {
+      font-size: 17px;
+      margin-top: 6px;
+      display: block;
+      word-break: break-word;
+    }
+
+    /* Responsive Small Screens */
+    @media (max-width: 819px), (orientation: portrait) and (max-width: 1100px), (orientation: landscape) and (max-height: 500px) {
+      :root { --u: 1px; --w: 1px; }
+      header.nav { height: 52px; padding: 0 16px; }
+      .nav-links { display: none; }
+      .arrows { left: 16px; top: auto; bottom: 24px; flex-direction: row; }
+      .arrow-btn { width: 44px; height: 44px; }
+      .hint { left: 16px; right: 16px; top: 62px; bottom: auto; text-align: left; }
+      .toggle-pill { right: 16px; bottom: 30px; }
+      .caption-block { left: 14px; bottom: 100px; }
+      .headline-row { flex-direction: column; align-items: flex-start; gap: 12px; }
+      .headline-row h1 { font-size: min(20vw, 15vh); }
+      .enter-link { position: static; }
+      .page-grid { grid-template-columns: 1fr; padding: 68px 20px 0; }
+      .page-left { position: static; padding-left: 0; width: 100%; max-width: 420px; margin: 0 auto 28px; }
+      .page-frame-box, .page-meta-row { width: 100%; }
+      .collection-band { padding: 32px 20px 60px; }
+      .collection-row { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+      section#list { padding: 76px 20px 60px; }
+      .cards-grid, .about-grid, .focus-grid, .tools-grid, .contact-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav" id="nav">
+    <button class="nav-logo" id="btn-logo">Ahmad Mu'afiy</button>
+    <nav class="nav-links" aria-label="Main Navigation">
+      <button id="nav-gallery">Gallery</button>
+      <button id="nav-work">Work</button>
+      <button id="nav-about">About</button>
+      <button id="nav-tools">Tools</button>
+      <button id="nav-contact">Contact</button>
+    </nav>
+    <div class="nav-right">
+      <a class="nav-pill" href="mailto:ahmadafiy2@gmail.com">Let's Talk</a>
+    </div>
+  </header>
+
+  <main id="gallery">
+    <canvas id="gl-canvas"></canvas>
+    <div id="veil"></div>
+  </main>
+
+  <div class="gui" id="gui">
+    <div class="arrows">
+      <button class="arrow-btn" id="btn-prev" aria-label="Previous work">←</button>
+      <button class="arrow-btn" id="btn-next" aria-label="Next work">→</button>
+    </div>
+
+    <div class="hint" id="hint">
+      <div>Scroll or drag to walk round</div>
+      <div>Click a render to look closer</div>
+    </div>
+
+    <div class="toggle-pill" role="group" aria-label="View mode">
+      <button class="toggle-btn active" id="toggle-gallery">GALLERY</button>
+      <button class="toggle-btn" id="toggle-list">LIST</button>
+    </div>
+
+    <div class="caption-block">
+      <div class="kicker">AHMAD MU'AFIY · 3D ARTIST</div>
+      <div class="headline-row">
+        <h1 id="headline">3D WORLDS</h1>
+        <button class="enter-link" id="btn-enter">ENTER THE GALLERY →</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="open-pill">OPEN PROJECT</div>
+
+  <!-- Project Detail Page -->
+  <section id="page" aria-label="Project Detail">
+    <div class="page-grid">
+      <div class="page-left">
+        <div class="page-frame-box" id="page-frame-box">
+          <img id="page-img" src="assets/work-1.jpeg" alt="Project Render" />
+          <div class="wire-grid"></div>
+        </div>
+        <div class="page-meta-row">
+          <span id="page-res">2048 × 1151 PX</span>
+          <div class="mode-chips">
+            <button class="mode-chip active" data-mode="render">RENDER</button>
+            <button class="mode-chip" data-mode="clay">CLAY</button>
+            <button class="mode-chip" data-mode="wire">WIRE</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="page-right">
+        <div class="page-num" id="page-num">PROJECT 01</div>
+        <h2 class="page-title" id="page-title">ROBOT VEHICLE</h2>
+        <div class="page-artist">Ahmad Mu'afiy · <span id="page-cat">Vehicle · Stylized prop</span></div>
+        <p class="page-desc" id="page-desc"></p>
+
+        <div class="spec-group">
+          <div class="spec-label">Pipeline &amp; Software</div>
+          <div class="spec-chips" id="page-tools"></div>
+        </div>
+
+        <div class="spec-group">
+          <div class="spec-label">Focus Area</div>
+          <div class="spec-chips">
+            <span class="spec-chip highlight" id="page-focus">Stylized Props</span>
+            <span class="spec-chip">Blender Cycles</span>
+          </div>
+        </div>
+
+        <div class="page-actions">
+          <a href="mailto:ahmadafiy2@gmail.com" class="btn-amber">INQUIRE / COMMISSION</a>
+          <button class="btn-outline" id="btn-back-room">← BACK TO HALL</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="collection-band">
+      <h2>More from the Hall</h2>
+      <div class="collection-row" id="more-works"></div>
+    </div>
+  </section>
+
+  <!-- List / Full Portfolio View -->
+  <section id="list" aria-label="All Works and Profile">
+    <div class="list-header">
+      <div>
+        <div class="info-kicker">01 / SELECTED WORK — 05 RENDERS</div>
+        <h2>3D Worlds — All Works</h2>
+      </div>
+      <button class="btn-outline" id="btn-list-to-hall">← WALK THE 3D HALL</button>
+    </div>
+
+    <div class="cards-grid" id="list-cards"></div>
+
+    <!-- About -->
+    <div class="info-section" id="sec-about">
+      <div class="info-kicker">02 / PROFILE — ABOUT</div>
+      <div class="about-grid">
+        <h3>Stylized props and environments, modelled and rendered with a clear eye for form, colour and light.</h3>
+        <div>
+          <p class="about-text">
+            Ahmad Mu'afiy is a 3D artist working on stylized props and environments. The renders in this portfolio range from a vehicle and a fantasy prop to forests, houses and interiors, each shaped by the same attention to silhouette, material and mood.
+          </p>
+          <div class="focus-grid">
+            <div class="box-card">
+              <span class="tag">FOCUS 01</span>
+              <h4>Stylized Props</h4>
+              <p>Expressive silhouettes &amp; hand-painted PBR surfaces.</p>
+            </div>
+            <div class="box-card">
+              <span class="tag">FOCUS 02</span>
+              <h4>Environments</h4>
+              <p>Atmospheric worlds with sculpted foliage &amp; light.</p>
+            </div>
+            <div class="box-card">
+              <span class="tag">FOCUS 03</span>
+              <h4>Interiors</h4>
+              <p>Lived-in spaces rich with storytelling props.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pipeline Tools -->
+    <div class="info-section" id="sec-tools">
+      <div class="info-kicker">03 / PIPELINE — SOFTWARE &amp; TOOLS</div>
+      <div class="tools-grid">
+        <div class="box-card">
+          <span class="tag">SLOT 01</span>
+          <h4>Blender</h4>
+          <p>3D modelling, sculpting, UV unwrapping &amp; Cycles rendering.</p>
+        </div>
+        <div class="box-card">
+          <span class="tag">SLOT 02</span>
+          <h4>Substance Painter</h4>
+          <p>Stylized PBR texturing, edge wear &amp; material layering.</p>
+        </div>
+        <div class="box-card">
+          <span class="tag">SLOT 03</span>
+          <h4>Ucupaint</h4>
+          <p>Blender-native layer-based texture painting workflow.</p>
+        </div>
+        <div class="box-card">
+          <span class="tag">SLOT 04</span>
+          <h4>Clip Studio Paint</h4>
+          <p>Concepting, colour keys &amp; hand-painted texture polish.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Contact -->
+    <div class="info-section" id="sec-contact">
+      <div class="info-kicker">04 / CONTACT — LET'S BUILD THE NEXT WORLD</div>
+      <div class="contact-grid">
+        <a href="mailto:ahmadafiy2@gmail.com" class="contact-card">
+          <span class="tag" style="color:var(--amber);font-family:'DM Mono',monospace;font-size:11px;">EMAIL ↗</span>
+          <span class="val">ahmadafiy2@gmail.com</span>
+        </a>
+        <a href="https://instagram.com/secret1vepl0tter" target="_blank" rel="noopener noreferrer" class="contact-card">
+          <span class="tag" style="color:var(--amber);font-family:'DM Mono',monospace;font-size:11px;">INSTAGRAM ↗</span>
+          <span class="val">@secret1vepl0tter</span>
+        </a>
+        <a href="https://www.linkedin.com/search/results/all/?keywords=Ahmad%20Mu%27afiy" target="_blank" rel="noopener noreferrer" class="contact-card">
+          <span class="tag" style="color:var(--amber);font-family:'DM Mono',monospace;font-size:11px;">LINKEDIN ↗</span>
+          <span class="val">Ahmad Mu'afiy</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    const WORKS = [
+      {
+        num: '01',
+        title: 'Robot Vehicle',
+        category: 'Vehicle · Stylized prop',
+        focus: 'Stylized Props',
+        res: '2048 × 1151 PX',
+        src: 'assets/work-5.jpeg',
+        tools: ['Blender', 'Substance Painter', 'Ucupaint'],
+        desc: 'Chunky stylized proportions with weathered painted metal, layered roughness variation, and warm emissive headlights balanced against a moody dark studio backdrop.'
+      },
+      {
+        num: '02',
+        title: 'Golden Skull Fantasy Prop',
+        category: 'Fantasy prop',
+        focus: 'Stylized Props',
+        res: '2048 × 1536 PX',
+        src: 'assets/work-2.jpeg',
+        tools: ['Blender', 'Substance Painter', 'Clip Studio Paint'],
+        desc: 'Ornate stylized artifact featuring carved runes, hand-painted gold patina, and emerald gem accents lit with warm studio rim lighting.'
+      },
+      {
+        num: '03',
+        title: 'Fantasy Forest Environment',
+        category: 'Environment',
+        focus: 'Environments',
+        res: '2048 × 1151 PX',
+        src: 'assets/work-1.jpeg',
+        tools: ['Blender', 'Ucupaint', 'Clip Studio Paint'],
+        desc: 'Atmospheric woodland scene with twisted ancient trees, bioluminescent mushrooms, and volumetric sunbeams cutting through the canopy.'
+      },
+      {
+        num: '04',
+        title: 'Stylized Fantasy House',
+        category: 'Stylized building',
+        focus: 'Environments',
+        res: '2048 × 1536 PX',
+        src: 'assets/work-3.jpeg',
+        tools: ['Blender', 'Substance Painter'],
+        desc: 'Floating diorama cottage with crooked timber framing, moss-covered shingles, and warm lantern-lit windows.'
+      },
+      {
+        num: '05',
+        title: 'Stylized Interior Environment',
+        category: 'Interior',
+        focus: 'Interiors',
+        res: '2048 × 1151 PX',
+        src: 'assets/work-4.jpeg',
+        tools: ['Blender', 'Ucupaint', 'Substance Painter'],
+        desc: 'Lived-in artist and alchemist workshop filled with storytelling props, warm arched-window sunlight, and grounded wooden textures.'
+      }
+    ];
+
+    /* ---------- Three.js Dark Cinematic Curved Hall ---------- */
+    const canvas = document.getElementById('gl-canvas');
+    const galleryEl = document.getElementById('gallery');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0b0e);
+    scene.fog = new THREE.Fog(0x0b0b0e, 10, 44);
+
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.05, 100);
+
+    function makeWallTex(stops) {
+      const c = document.createElement('canvas');
+      c.width = 4; c.height = 256;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, 256);
+      stops.forEach(([pos, col]) => g.addColorStop(pos, col));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 4, 256);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+
+    const R = 18, RIN = 12.2, H = 6.2;
+
+    // Outer Wall
+    const outerWall = new THREE.Mesh(
+      new THREE.CylinderGeometry(R, R, H, 160, 1, true),
+      new THREE.MeshBasicMaterial({
+        map: makeWallTex([[0, '#09090c'], [0.25, '#131318'], [0.65, '#16161c'], [0.9, '#101014'], [1, '#070709']]),
+        side: THREE.BackSide
+      })
+    );
+    outerWall.position.y = H / 2;
+    scene.add(outerWall);
+
+    // Inner Pillar
+    const innerWall = new THREE.Mesh(
+      new THREE.CylinderGeometry(RIN, RIN, H, 120, 1, true),
+      new THREE.MeshBasicMaterial({
+        map: makeWallTex([[0, '#09090c'], [0.3, '#17171d'], [0.8, '#131318'], [1, '#08080a']]),
+        side: THREE.FrontSide
+      })
+    );
+    innerWall.position.y = H / 2;
+    scene.add(innerWall);
+
+    // Floor
+    const floorCanvas = document.createElement('canvas');
+    floorCanvas.width = 1024; floorCanvas.height = 1024;
+    const fctx = floorCanvas.getContext('2d');
+    const fg = fctx.createRadialGradient(512, 512, 512 * RIN / R, 512, 512, 512);
+    fg.addColorStop(0, '#08080a');
+    fg.addColorStop(0.55, '#121217');
+    fg.addColorStop(1, '#09090c');
+    fctx.fillStyle = fg;
+    fctx.fillRect(0, 0, 1024, 1024);
+    const floorTex = new THREE.CanvasTexture(floorCanvas);
+    floorTex.colorSpace = THREE.SRGBColorSpace;
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(R, 160),
+      new THREE.MeshBasicMaterial({ map: floorTex })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    // Ceiling
+    const ceiling = new THREE.Mesh(
+      new THREE.CircleGeometry(R, 160),
+      new THREE.MeshBasicMaterial({ color: 0x0a0a0d, side: THREE.BackSide })
+    );
+    ceiling.rotation.x = -Math.PI / 2;
+    ceiling.position.y = H;
+    scene.add(ceiling);
+
+    // Picture-light Glow Texture (warm amber-gold pouring down from above)
+    function makeGlowTex() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.save();
+      ctx.translate(128, 186);
+      ctx.scale(1, 1.3);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 128);
+      g.addColorStop(0, 'rgba(229, 169, 60, 0.92)');
+      g.addColorStop(0.32, 'rgba(229, 169, 60, 0.45)');
+      g.addColorStop(0.66, 'rgba(229, 169, 60, 0.14)');
+      g.addColorStop(1, 'rgba(229, 169, 60, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, 128, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Vertical mask
+      ctx.globalCompositeOperation = 'destination-in';
+      const vm = ctx.createLinearGradient(0, 0, 0, 512);
+      vm.addColorStop(0, 'rgba(255,255,255,1)');
+      vm.addColorStop(0.4, 'rgba(255,255,255,1)');
+      vm.addColorStop(0.7, 'rgba(255,255,255,0.16)');
+      vm.addColorStop(0.9, 'rgba(255,255,255,0)');
+      ctx.fillStyle = vm;
+      ctx.fillRect(0, 0, 256, 512);
+
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+    const glowTex = makeGlowTex();
+
+    // Shadow Texture
+    function makeShadowTex() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(128, 128, 32, 128, 128, 128);
+      g.addColorStop(0, 'rgba(0,0,0,0.65)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+      return new THREE.CanvasTexture(c);
+    }
+    const shadowTex = makeShadowTex();
+
+    // Load 5 Work Textures
+    const loader = new THREE.TextureLoader();
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    const workTextures = WORKS.map((w) => {
+      const t = loader.load(w.src);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = maxAniso;
+      return t;
+    });
+
+    // Wall Label Texture
+    function makeLabelTex(work) {
+      const c = document.createElement('canvas');
+      c.width = 640; c.height = 260;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#f4f1ea';
+      ctx.font = '500 50px "Newsreader", Georgia, serif';
+      ctx.fillText("Ahmad Mu'afiy", 30, 82);
+      ctx.font = 'italic 400 48px "Newsreader", Georgia, serif';
+      ctx.fillText(work.title, 30, 148);
+      ctx.fillStyle = 'rgba(244, 241, 234, 0.65)';
+      ctx.font = '400 28px "DM Mono", monospace';
+      ctx.fillText(`${work.num} · ${work.category.toUpperCase()}`, 30, 212);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+
+    const labelTextures = [];
+    document.fonts.ready.then(() => {
+      WORKS.forEach((w, i) => {
+        labelTextures[i] = makeLabelTex(w);
+      });
+      frames.forEach((f) => {
+        f.labelMesh.material.map = labelTextures[f.workIndex];
+        f.labelMesh.material.needsUpdate = true;
+      });
+    });
+
+    const PW = 1.65, PH = 1.24, PY = 1.95;
+    const frames = [];
+    const printMeshes = [];
+
+    function addFrame(angle, radius, isOuter, workIndex) {
+      const group = new THREE.Group();
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
+      group.position.set(x, 0, z);
+      if (isOuter) {
+        group.lookAt(0, 0, 0);
+      } else {
+        group.lookAt(x * 2, 0, z * 2);
+      }
+
+      // 1. Curved Picture-light Glow
+      const glowGeo = new THREE.PlaneGeometry(1.75 * PW, 1.6 * PH, 32, 1);
+      const pos = glowGeo.attributes.position;
+      const sign = isOuter ? 1 : -1;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i);
+        const dz = sign * (radius - Math.sqrt(Math.max(0.01, radius * radius - vx * vx)));
+        pos.setZ(i, dz);
+      }
+      const glowMesh = new THREE.Mesh(
+        glowGeo,
+        new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false })
+      );
+      glowMesh.position.set(0, PY + 0.276 * PH, 0.005);
+      group.add(glowMesh);
+
+      // 2. Shadow
+      const shadowMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.25 * PW, 1.18 * PH),
+        new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
+      );
+      shadowMesh.position.set(0.05, PY - 0.06, 0.01);
+      group.add(shadowMesh);
+
+      // 3. Frame Box
+      const frameMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(PW + 0.07, PH + 0.07, 0.06),
+        new THREE.MeshBasicMaterial({ color: 0xb8893e })
+      );
+      frameMesh.position.set(0, PY, 0.045);
+      group.add(frameMesh);
+
+      // 4. Print Plane
+      const printMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(PW, PH),
+        new THREE.MeshBasicMaterial({ map: workTextures[workIndex] })
+      );
+      printMesh.position.set(0, PY, 0.077);
+      printMesh.userData = { angle, isOuter, workIndex };
+      group.add(printMesh);
+      printMeshes.push(printMesh);
+
+      // 5. Label Plane
+      const labelMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.95, 0.95 * 260 / 640),
+        new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })
+      );
+      labelMesh.position.set(-PW / 2 + 0.475, PY - PH / 2 - 0.36, 0.02);
+      group.add(labelMesh);
+
+      scene.add(group);
+      frames.push({ angle, isOuter, workIndex, printMesh, labelMesh });
+    }
+
+    // 36 Outer Wall Frames
+    for (let s = 0; s < 36; s++) {
+      addFrame((s * Math.PI * 2) / 36, 17.98, true, s % WORKS.length);
+    }
+    // 24 Inner Wall Frames
+    for (let k = 0; k < 24; k++) {
+      addFrame(((k + 0.5) * Math.PI * 2) / 24, 12.22, false, (k + 2) % WORKS.length);
+    }
+
+    /* ---------- Camera Pose & Walking ---------- */
+    const isSmall = () => window.matchMedia('(max-width: 819px), (orientation: portrait) and (max-width: 1100px), (orientation: landscape) and (max-height: 500px)').matches;
+    const D = 0.14;
+    const STEP = (Math.PI * 2) / 36;
+
+    function walkPose(th) {
+      return isSmall()
+        ? { th, r: 15.4, yaw: -0.42, y: 1.9, pitch: -0.1 }
+        : { th, r: 15.6, yaw: -0.3, y: 1.92, pitch: -0.12 };
+    }
+    function focusPose(th, isOuter) {
+      if (isSmall()) {
+        return { th, r: isOuter ? R - 5.2 : RIN + 5.2, yaw: isOuter ? Math.PI / 2 : -Math.PI / 2, y: PY - 0.9, pitch: 0 };
+      }
+      return { th, r: isOuter ? R - 4.0 : RIN + 4.0, yaw: isOuter ? Math.PI / 2 : -Math.PI / 2, y: PY - 0.42, pitch: 0 };
+    }
+
+    let current = walkPose(D);
+    let targetTh = D;
+    let focusedFrame = null;
+    let glide = null;
+    let lastWorkIndex = 0;
+
+    function applyPose(p) {
+      camera.position.set(p.r * Math.cos(p.th), p.y, p.r * Math.sin(p.th));
+      const tx = Math.sin(p.th), tz = -Math.cos(p.th);
+      const nx = Math.cos(p.th), nz = Math.sin(p.th);
+      const dx = Math.cos(p.yaw) * tx + Math.sin(p.yaw) * nx;
+      const dz = Math.cos(p.yaw) * tz + Math.sin(p.yaw) * nz;
+      camera.lookAt(camera.position.x + dx, camera.position.y + p.pitch, camera.position.z + dz);
+    }
+
+    function startGlide(toPose, duration = 950) {
+      glide = {
+        from: { ...current },
+        to: toPose,
+        start: performance.now(),
+        duration
+      };
+    }
+
+    function stepBack() {
+      if (!focusedFrame) return;
+      focusedFrame = null;
+      document.getElementById('open-pill').classList.remove('show');
+      document.getElementById('hint').innerHTML = '<div>Scroll or drag to walk round</div><div>Click a render to look closer</div>';
+      targetTh = current.th + D;
+      startGlide(walkPose(targetTh), 950);
+    }
+
+    /* ---------- Input: Wheel, Drag, Raycast ---------- */
+    let isDragging = false, dragMoved = false, downX = 0, downY = 0, downTh = 0;
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let hoveredMesh = null;
+
+    window.addEventListener('wheel', (e) => {
+      if (isPageOpen() || isListOpen()) return;
+      e.preventDefault();
+      if (focusedFrame) stepBack();
+      const raw = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      const mult = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? window.innerHeight : 1;
+      targetTh -= raw * mult * 0.002;
+    }, { passive: false });
+
+    galleryEl.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      dragMoved = false;
+      downX = e.clientX; downY = e.clientY;
+      downTh = targetTh;
+      galleryEl.classList.add('dragging');
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (isDragging) {
+        const dx = e.clientX - downX, dy = e.clientY - downY;
+        if (Math.hypot(dx, dy) > 6) {
+          dragMoved = true;
+          if (focusedFrame) stepBack();
+          const delta = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+          targetTh = downTh + delta * (isSmall() ? 0.0042 : 0.0022);
+        }
+      } else if (!isPageOpen() && !isListOpen()) {
+        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(printMeshes);
+        hoveredMesh = hits.length && hits[0].distance < 22 ? hits[0].object : null;
+        galleryEl.classList.toggle('over-print', !!hoveredMesh);
+
+        const pill = document.getElementById('open-pill');
+        if (focusedFrame && hoveredMesh === focusedFrame.printMesh) {
+          pill.style.left = `${e.clientX}px`;
+          pill.style.top = `${e.clientY}px`;
+          pill.classList.add('show');
+        } else if (!isSmall()) {
+          pill.classList.remove('show');
+        }
+      }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      galleryEl.classList.remove('dragging');
+      if (!dragMoved && !isPageOpen() && !isListOpen()) {
+        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(printMeshes);
+        if (hits.length && hits[0].distance < 24) {
+          const mesh = hits[0].object;
+          if (focusedFrame && focusedFrame.printMesh === mesh) {
+            openProjectPage(mesh.userData.workIndex);
+          } else {
+            focusOnMesh(mesh);
+          }
+        } else if (focusedFrame) {
+          stepBack();
+        }
+      }
+    });
+
+    function focusOnMesh(mesh) {
+      const { angle, isOuter, workIndex } = mesh.userData;
+      lastWorkIndex = workIndex;
+      // Pick shortest copy of angle within +-PI of current.th
+      let th = angle;
+      while (th - current.th > Math.PI) th -= Math.PI * 2;
+      while (th - current.th < -Math.PI) th += Math.PI * 2;
+      focusedFrame = { printMesh: mesh, angle: th, isOuter, workIndex };
+      document.getElementById('hint').innerHTML = '<div>Click the render to open it</div><div>Esc or click away to step back</div>';
+      startGlide(focusPose(th, isOuter), 950);
+    }
+
+    function snapStep(dir) {
+      if (focusedFrame) stepBack();
+      targetTh = (Math.round((targetTh - D) / STEP) - dir) * STEP + D;
+    }
+    document.getElementById('btn-prev').addEventListener('click', () => snapStep(-1));
+    document.getElementById('btn-next').addEventListener('click', () => snapStep(1));
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (isPageOpen()) closeOverlays();
+        else if (isListOpen()) closeOverlays();
+        else if (focusedFrame) stepBack();
+      } else if (!isPageOpen() && !isListOpen()) {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') snapStep(1);
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') snapStep(-1);
+      }
+    });
+
+    /* ---------- Project Detail Page & List View ---------- */
+    const pageEl = document.getElementById('page');
+    const listEl = document.getElementById('list');
+    const navEl = document.getElementById('nav');
+    const guiEl = document.getElementById('gui');
+    const isPageOpen = () => pageEl.classList.contains('open');
+    const isListOpen = () => listEl.classList.contains('open');
+
+    function openProjectPage(index) {
+      const w = WORKS[index];
+      lastWorkIndex = index;
+      document.getElementById('page-img').src = w.src;
+      document.getElementById('page-num').textContent = `PROJECT ${w.num}`;
+      document.getElementById('page-title').textContent = w.title;
+      document.getElementById('page-cat').textContent = w.category;
+      document.getElementById('page-res').textContent = w.res;
+      document.getElementById('page-desc').textContent = w.desc;
+      document.getElementById('page-focus').textContent = w.focus;
+
+      const toolsWrap = document.getElementById('page-tools');
+      toolsWrap.innerHTML = w.tools.map((t) => `<span class="spec-chip">${t}</span>`).join('');
+
+      const moreWrap = document.getElementById('more-works');
+      moreWrap.innerHTML = WORKS.filter((_, i) => i !== index)
+        .map((item) => {
+          const idx = WORKS.indexOf(item);
+          return `
+            <div class="work-card" data-open="${idx}">
+              <div class="work-card-img"><img src="${item.src}" alt="${item.title}" /></div>
+              <div class="work-card-title">${item.title}</div>
+              <div class="work-card-sub">${item.num} · ${item.category}</div>
+            </div>`;
+        }).join('');
+      moreWrap.querySelectorAll('[data-open]').forEach((el) => {
+        el.addEventListener('click', () => {
+          pageEl.scrollTo({ top: 0, behavior: 'smooth' });
+          openProjectPage(Number(el.dataset.open));
+        });
+      });
+
+      listEl.classList.remove('open');
+      pageEl.classList.add('open');
+      navEl.classList.add('solid');
+      guiEl.classList.add('hidden');
+      document.getElementById('open-pill').classList.remove('show');
+    }
+
+    function openListView(scrollTargetId = null) {
+      pageEl.classList.remove('open');
+      listEl.classList.add('open');
+      navEl.classList.add('solid');
+      guiEl.classList.add('hidden');
+      document.getElementById('toggle-gallery').classList.remove('active');
+      document.getElementById('toggle-list').classList.add('active');
+      if (scrollTargetId) {
+        setTimeout(() => {
+          const el = document.getElementById(scrollTargetId);
+          if (el) el.scrollIntoView({ behavior: 'smooth' });
+        }, 60);
+      } else {
+        listEl.scrollTo({ top: 0 });
+      }
+    }
+
+    function closeOverlays() {
+      pageEl.classList.remove('open');
+      listEl.classList.remove('open');
+      navEl.classList.remove('solid');
+      guiEl.classList.remove('hidden');
+      document.getElementById('toggle-list').classList.remove('active');
+      document.getElementById('toggle-gallery').classList.add('active');
+    }
+
+    // Populate List Cards
+    const listCardsEl = document.getElementById('list-cards');
+    listCardsEl.innerHTML = WORKS.map((w, i) => `
+      <div class="work-card" data-open="${i}">
+        <div class="work-card-img"><img src="${w.src}" alt="${w.title}" /></div>
+        <div class="work-card-title">${w.title}</div>
+        <div class="work-card-sub">${w.num} · ${w.category}</div>
+      </div>
+    `).join('');
+    listCardsEl.querySelectorAll('[data-open]').forEach((el) => {
+      el.addEventListener('click', () => openProjectPage(Number(el.dataset.open)));
+    });
+
+    // Mode Chips on Detail Page
+    document.querySelectorAll('.mode-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mode-chip').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const box = document.getElementById('page-frame-box');
+        box.classList.remove('mode-clay', 'mode-wire');
+        if (btn.dataset.mode === 'clay') box.classList.add('mode-clay');
+        if (btn.dataset.mode === 'wire') box.classList.add('mode-wire');
+      });
+    });
+
+    // Nav & Toggle Events
+    document.getElementById('btn-logo').addEventListener('click', closeOverlays);
+    document.getElementById('nav-gallery').addEventListener('click', closeOverlays);
+    document.getElementById('toggle-gallery').addEventListener('click', closeOverlays);
+    document.getElementById('btn-back-room').addEventListener('click', closeOverlays);
+    document.getElementById('btn-list-to-hall').addEventListener('click', closeOverlays);
+    document.getElementById('toggle-list').addEventListener('click', () => openListView());
+    document.getElementById('btn-enter').addEventListener('click', () => openListView());
+    document.getElementById('nav-work').addEventListener('click', () => openListView());
+    document.getElementById('nav-about').addEventListener('click', () => openListView('sec-about'));
+    document.getElementById('nav-tools').addEventListener('click', () => openListView('sec-tools'));
+    document.getElementById('nav-contact').addEventListener('click', () => openListView('sec-contact'));
+
+    /* ---------- Resize & Animation Loop ---------- */
+    function onResize() {
+      const w = window.innerWidth, h = window.innerHeight;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(w, h);
+      camera.aspect = w / h;
+      camera.fov = w >= h ? 56 : 70;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', onResize);
+    onResize();
+
+    // Opening Veil Fade
+    setTimeout(() => document.getElementById('veil').classList.add('hide'), 350);
+
+    let lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (glide) {
+        const t = Math.min(1, (now - glide.start) / glide.duration);
+        const eTh = 1 - Math.pow(1 - t, 4);
+        const eYaw = 1 - Math.pow(1 - t, 2);
+        const eOther = 1 - Math.pow(1 - t, 3);
+
+        current.th = glide.from.th + (glide.to.th - glide.from.th) * eTh;
+        current.yaw = glide.from.yaw + (glide.to.yaw - glide.from.yaw) * eYaw;
+        current.r = glide.from.r + (glide.to.r - glide.from.r) * eOther;
+        current.y = glide.from.y + (glide.to.y - glide.from.y) * eOther;
+        current.pitch = glide.from.pitch + (glide.to.pitch - glide.from.pitch) * eOther;
+
+        if (t >= 1) glide = null;
+      } else if (!focusedFrame) {
+        const alpha = 1 - Math.exp(-dt / 0.36);
+        current.th += (targetTh - current.th) * alpha;
+      }
+
+      applyPose(current);
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
